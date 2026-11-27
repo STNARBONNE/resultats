@@ -6,7 +6,7 @@
   est interdite sans l'autorisation écrite préalable de l'auteur (Code de la propriété
   intellectuelle, art. L.122-4 et L.335-2). Voir le fichier LICENCE.
 -->
-<!-- 12 H PAR ÉQUIPES — Classements en direct / impression / feuille des postes — v1.3 — 09/11/2026 -->
+<!-- 12 H PAR ÉQUIPES — Classements en direct / impression / feuille des postes — v1.4 — 27/11/2026 -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -66,6 +66,7 @@
     @media (max-width: 1599px) { .cols { grid-template-columns:1fr; } }
     @media (max-width: 800px) { .hide-sm { display:none; } }
     .tw { white-space:nowrap; }
+    .ser { display:block; font-size:.68rem; color:var(--muted); font-weight:500; letter-spacing:-.01em; margin-top:1px; }
     @media print {
       body { background:#fff; padding:0; font-size:11px; }
       .bar { display:none; }
@@ -114,7 +115,7 @@
   let ST = E12.settings(), TEAMS = {}, WAIT = {}, NAME = '';
   const E = E12.esc;
 
-  document.getElementById('ver').textContent = E12.VERSION;
+  document.getElementById('ver').textContent = 'v1.4 — 27/11/2026';
   document.getElementById('foot').textContent = CONFIG.clubName;
   E12.applyLogo(compId);
 
@@ -157,6 +158,13 @@
       `<div class="col">${teamBlock(d, dec)}${indivBlock(d, dec)}</div>`).join('') + '</div>';
   }
 
+  // Détail des séries de 10 coups d'un match (saisi dans la page de saisie), ex. « 92·93·85·90 »
+  function serTxt(x, dec) {
+    if (!x || !x.ser) return '';
+    const v = (Array.isArray(x.ser) ? x.ser : Object.values(x.ser)).filter(s => s !== '' && s !== null && s !== undefined);
+    return v.length ? `<span class="ser">${v.map(s => E12.fmt(Number(s), dec)).join('·')}</span>` : '';
+  }
+
   const rk = r => r.rank == null ? '—' : r.rank + (r.exaequo ? '<span class="eq">ex</span>' : '');
   const pcls = r => r.rank && r.rank <= 3 ? 'p' + r.rank : '';
 
@@ -170,7 +178,7 @@
       let mc = '';
       for (let k = 1; k <= ST.matchs; k++) {
         const x = m[k];
-        mc += `<td class="ms hide-sm">${x && x.s != null ? `<span class="${x.t}">${E12.fmt(Number(x.s), dec)}</span>` : ''}</td>`;
+        mc += `<td class="ms hide-sm">${x && x.s != null ? `<span class="${x.t}">${E12.fmt(Number(x.s), dec)}</span>${serTxt(x, dec)}` : ''}</td>`;
       }
       const sh = w => { const p = t[w], s = r[w]; return `<span class="tw"><span class="chip ${w}">${w === 'a' ? 1 : 2}</span>${E(E12.person(p))}</span> <span class="sub tw">(${E12.fmt(s.total, dec) || 0} · ${s.n}/${ST.parTireur})</span>`; };
       return `<tr class="${pcls(r)}"><td class="rk">${rk(r)}</td>
@@ -194,7 +202,7 @@
       let mc = '';
       for (let i = 0; i < ST.parTireur; i++) {
         const x = r.list[i];
-        mc += `<td class="ms hide-sm">${x ? E12.fmt(x.s, dec) + `<div class="sub">M${x.k} · ${x.x} X</div>` : ''}</td>`;
+        mc += `<td class="ms hide-sm">${x ? E12.fmt(x.s, dec) + serTxt((r.team.m || {})[x.k], dec) + `<div class="sub">M${x.k} · ${x.x} X</div>` : ''}</td>`;
       }
       return `<tr class="${pcls(r)}"><td class="rk">${rk(r)}</td>
         <td><div class="nm">${E(E12.person(p))}</div><div class="sub">${E(p.club || r.team.club || '')}</div></td>
@@ -219,7 +227,7 @@
       const m = t.m || {};
       for (let k = 1; k <= ST.matchs; k++) {
         const x = m[k];
-        mc += `<td class="box ms">${x && x.s != null ? `<span class="chip ${x.t}">${x.t === 'a' ? 1 : 2}</span>${E12.fmt(Number(x.s), E12.isDec(t.disc))} · ${x.x || 0} X` : ''}</td>`;
+        mc += `<td class="box ms">${x && x.s != null ? `<span class="chip ${x.t}">${x.t === 'a' ? 1 : 2}</span>${E12.fmt(Number(x.s), E12.isDec(t.disc))} · ${x.x || 0} X${serTxt(x, E12.isDec(t.disc))}` : ''}</td>`;
       }
       return `<tr><td class="po">${po || '?'}</td>
         <td><div class="nm">${E(E12.teamName(t))}</div><div class="sub">${E(E12.discLabel(t.disc, ST))}${t.club ? ' · ' + E(t.club) : ''}</div></td>
