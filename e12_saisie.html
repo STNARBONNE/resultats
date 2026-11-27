@@ -6,7 +6,7 @@
   est interdite sans l'autorisation écrite préalable de l'auteur (Code de la propriété
   intellectuelle, art. L.122-4 et L.335-2). Voir le fichier LICENCE.
 -->
-<!-- 12 H PAR ÉQUIPES — Saisie (équipes, postes, matches) — v1.3 — 27/11/2026 -->
+<!-- 12 H PAR ÉQUIPES — Saisie (équipes, postes, matches) — v1.4 — 27/11/2026 -->
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -226,7 +226,7 @@
   const BASE = CLUB_PATH + '/' + compId + '/e12';
   let ST = E12.settings(), TEAMS = {}, WAIT = {}, COUNT = 0, editingId = null, started = false;
 
-  document.getElementById('ver').textContent = 'v1.3 — 27/11/2026';
+  document.getElementById('ver').textContent = 'v1.4 — 27/11/2026';
   document.getElementById('lnkClass').href = 'e12_classement.html?comp=' + encodeURIComponent(compId || '');
   document.getElementById('lnkPostes').href = 'e12_classement.html?vue=postes&comp=' + encodeURIComponent(compId || '');
   E12.applyLogo(compId);
@@ -379,7 +379,10 @@
     const ts = E12.teamStats(t, ST);
     const sa = E12.shooterStats(t, 'a', ST), sb = E12.shooterStats(t, 'b', ST);
     const na = E12.assigned(t, 'a', ST), nb = E12.assigned(t, 'b', ST);
-    const short = p => p ? E((p.nom || '').toUpperCase() + ' ' + (p.prenom ? p.prenom[0] + '.' : '')) : '?';
+    // Nom + initiale du prénom ; prénom complet si les deux tireurs auraient la même étiquette (ex. SARDA J. / SARDA J.)
+    const ini = p => p ? (p.nom || '').toUpperCase() + ' ' + (p.prenom ? p.prenom[0].toUpperCase() + '.' : '') : '';
+    const same = ini(t.a) !== '' && ini(t.a) === ini(t.b);
+    const short = p => p ? E(same ? E12.person(p) : ini(p)) : '?';
     const sug = suggestions(t);
     const q = (n, s) => `<span class="q ${n > ST.parTireur ? 'over' : n === ST.parTireur ? 'full' : ''}">${s.n}/${ST.parTireur} · ${E12.fmt(s.total, dec) || 0} pts · ${s.mouches} X</span>`;
     const shLine = (w, p, s, n) => `<div class="sh ${w}"><span class="n">${w === 'a' ? '1' : '2'} · ${E(E12.person(p))}</span>`

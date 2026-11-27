@@ -47,7 +47,10 @@ const E12 = {
   person(p) { return p ? ((p.nom || '').toUpperCase() + ' ' + (p.prenom || '')).trim() : ''; },
   teamName(t) {
     if (t.nom && t.nom.trim()) return t.nom.trim();
-    return [t.a && t.a.nom, t.b && t.b.nom].filter(Boolean).map(s => s.toUpperCase()).join(' / ') || 'Équipe';
+    const na = t.a && t.a.nom ? t.a.nom.trim().toUpperCase() : '', nb = t.b && t.b.nom ? t.b.nom.trim().toUpperCase() : '';
+    // Même nom de famille (ex. SARDA / SARDA) : on ajoute les prénoms pour distinguer
+    if (na && na === nb) return [this.person(t.a), this.person(t.b)].join(' / ');
+    return [na, nb].filter(Boolean).join(' / ') || 'Équipe';
   },
 
   // Matches saisis (avec un score) d'une équipe, triés par numéro
