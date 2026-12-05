@@ -6,7 +6,7 @@
   est interdite sans l'autorisation écrite préalable de l'auteur (Code de la propriété
   intellectuelle, art. L.122-4 et L.335-2). Voir le fichier LICENCE.
 -->
-<!-- LIGUE LR — version v3.26 — 05/12/2026 — Import Résultats : fichiers Excel + colonnes repérées par leur titre (licence, épreuve, séries) -->
+<!-- LIGUE LR — version v3.27 — 05/12/2026 — Import Résultats : PDF « Liste des résultats » ISIS lu directement (licence, épreuve, séries) -->
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
@@ -637,7 +637,7 @@
             </div>
         </div>
         <div class="header-actions">
-            <span class="version-tag">v3.26</span>
+            <span class="version-tag">v3.27</span>
             <button type="button" id="btnToggleImport" class="btn-toggle-import">
                 <span>🪄</span> Import Tireurs
             </button>
@@ -1443,6 +1443,13 @@
             }
             extractPdfText(file)
                 .then(text => {
+                    // v3.27 : PDF « Liste des résultats » ISIS (FFTir) reconnu → tableau avec titres prêt à importer
+                    const isis = isisPdfToTable(text);
+                    if (isis) {
+                        document.getElementById('scoreImportArea').value = isis.text;
+                        status.textContent = `✓ Liste de résultats ISIS reconnue : ${isis.count} tireur(s) (licence, épreuve, séries, total) — tu peux lancer l'import.`;
+                        return;
+                    }
                     document.getElementById('scoreImportArea').value = text;
                     status.textContent = "⚠️ Texte extrait du PDF — la mise en page d'un PDF n'est jamais garantie, vérifie et corrige les colonnes ci-dessous avant de lancer l'import.";
                 })
@@ -1458,6 +1465,41 @@
             reader.onerror = () => { status.textContent = "Impossible de lire ce fichier."; };
             reader.readAsText(file, 'UTF-8');
         }
+    }
+
+    // v3.27 : reconnaît les lignes d'une « Liste des résultats » ISIS :
+    //   N° licence  NOM Prénom  Epr.  Cat.  Série 1 … Série n  Total
+    //   ex. « 82682007 AUBERT Julie 104 JF 90,8 93,7 98,4 92 94,3 96,5 565,7 »
+    // Le nom = mots tout en majuscules en tête, le prénom = le reste. Le dernier nombre = Total.
+    // Renvoie { text, count } (tableau séparé par tabulations, 1ère ligne = titres) ou null si rien de reconnu.
+    function isisPdfToTable(text) {
+        const out = []; let maxS = 0;
+        text.split(/\r?\n/).forEach(line => {
+            const l = line.replace(/\t/g, ' ').replace(/\s+/g, ' ').trim();
+            const m = l.match(/^(\d{6,9}) (.+?) (\d{3}) ([A-Z][A-Z0-9]{1,2}) ((?:\d+(?:[.,]\d+)? ?)+)$/);
+            if (!m) return;
+            const nums = m[5].trim().split(' ');
+            if (nums.length < 2) return;
+            const total = nums.pop();
+            const toks = m[2].split(' ');
+            let k = 0;
+            while (k < toks.length - 1 && toks[k] === toks[k].toUpperCase() && /[A-ZÀ-Ý]/.test(toks[k])) k++;
+            if (k === 0) k = 1;
+            const nom = toks.slice(0, k).join(' '), prenom = toks.slice(k).join(' ');
+            if (!prenom) return;
+            maxS = Math.max(maxS, nums.length);
+            out.push({ lic: m[1], nom, prenom, epr: m[3], cat: m[4], series: nums, total });
+        });
+        if (!out.length) return null;
+        const head = ['N° licence', 'Nom', 'Prénom', 'Epr.', 'Cat.'];
+        for (let i = 1; i <= maxS; i++) head.push('Série ' + i);
+        head.push('Total');
+        const lines = [head.join('\t')];
+        out.forEach(r => {
+            const s = r.series.slice(); while (s.length < maxS) s.push('');
+            lines.push([r.lic, r.nom, r.prenom, r.epr, r.cat, ...s, r.total].join('\t'));
+        });
+        return { text: lines.join('\n'), count: out.length };
     }
 
     // Extraction "best effort" du texte d'un PDF, en reconstituant des lignes à partir de la
